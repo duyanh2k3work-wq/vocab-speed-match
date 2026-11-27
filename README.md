@@ -20,21 +20,29 @@ vocab-speed-match/
 ├── icons/                  # Biểu tượng ứng dụng (SVG & PNG 180/192/512)
 ├── css/
 │   └── styles.css          # Toàn bộ giao diện viết thuần CSS (không phụ thuộc CDN ngoài)
-└── js/
-    ├── config.js           # 9 cấp độ & link Google Sheet mặc định
-    ├── defaultVocab.js     # 60 cặp từ khởi tạo từ sổ tay PDF
-    ├── storage.js          # Lưu trữ localStorage & giữ lịch sử từ hay sai
-    ├── sound.js            # Âm thanh phản hồi & đọc phát âm tiếng Anh
-    ├── sheetsSync.js       # Bộ đọc CSV/Excel & đồng bộ Google Sheets (gviz + export)
-    ├── engine.js           # Core game logic (lượt 5 cặp, trộn từ cũ/mới, kiểm tra cặp)
-    └── app.js              # Điều phối UI & đăng ký Service Worker
+├── js/
+│   ├── config.js           # 9 cấp độ & link Google Sheet mặc định
+│   ├── defaultVocab.js     # 60 cặp từ khởi tạo từ sổ tay PDF
+│   ├── storage.js          # Lưu trữ localStorage & giữ lịch sử từ hay sai
+│   ├── sound.js            # Âm thanh phản hồi & đọc phát âm tiếng Anh (Web + Android TTS)
+│   ├── sheetsSync.js       # Bộ đọc CSV/Excel & đồng bộ Google Sheets (gviz + export)
+│   ├── engine.js           # Core game logic (lượt 5 cặp, trộn từ cũ/mới, kiểm tra cặp)
+│   └── app.js              # Điều phối UI & cầu nối AndroidBridge
+└── android/
+    ├── AndroidManifest.xml # Cấu hình ứng dụng Android (API 24–35)
+    ├── build-apk.sh        # Script biên dịch & ký số file APK (SDK 35)
+    ├── res/                # Icon đa mật độ & theme splash không chớp trắng
+    └── src/com/duyanh/vocabspeedmatch/
+        └── MainActivity.java # WebView nạp asset offline qua HTTPS + Android TextToSpeech gốc
 ```
 
 ## Cách bật tự đồng bộ Google Sheets (làm 1 lần duy nhất)
 1. Mở Google Sheet **Kho Từ Vựng - Ghép Từ Siêu Tốc** (các cột: `English | Vietnamese | Topic | Note`).
 2. Bấm **Chia sẻ (Share)** → đổi quyền truy cập chung thành **Bất kỳ ai có đường liên kết** với vai trò **Người xem** *(hoặc **Tệp → Chia sẻ → Xuất bản lên web → CSV**)*.
-3. Từ đó mỗi khi bạn gõ thêm từ mới vào Sheet, chỉ cần mở web (hoặc bấm nút `↻` ở góc trên trái) là từ mới tự động cập nhật!
+3. Từ đó mỗi khi bạn gõ thêm từ mới vào Sheet, chỉ cần mở web/app (hoặc bấm nút `↻` ở góc trên trái) là từ mới tự động cập nhật!
 
-## Cài lên màn hình chính điện thoại (PWA)
-- **iPhone (Safari):** Mở đường link web → bấm nút **Chia sẻ (↑)** → chọn **Thêm vào MH chính (Add to Home Screen)**.
-- **Android (Chrome):** Mở đường link web → bấm dấu **⋮** góc trên phải → chọn **Cài đặt ứng dụng / Thêm vào màn hình chính**.
+## Cài lên điện thoại
+- **Android (File APK):** Tải `ghep-tu-sieu-toc-v1.0.0.apk` từ mục **Releases** (hoặc thư mục `Vocabulary/` trên Google Drive), mở file và cho phép *"Cài đặt ứng dụng không rõ nguồn gốc"* ở lần đầu. Để tự build lại APK: chạy `./android/build-apk.sh`.
+- **Android / iPhone (PWA không cần cài APK):**
+  - **iPhone (Safari):** Mở web → bấm **Chia sẻ (↑)** → **Thêm vào MH chính**.
+  - **Android (Chrome):** Mở web → bấm **⋮** → **Cài đặt ứng dụng / Thêm vào màn hình chính**.

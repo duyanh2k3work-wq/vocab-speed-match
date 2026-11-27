@@ -65,11 +65,15 @@ function clearAllGameTimers() {
 }
 
 function updateThemeColor(viewName) {
+  const color = viewName === 'lobby' ? '#ee5252' : viewName === 'play' ? '#131f24' : '#16232a';
+  const navColor = viewName === 'lobby' ? '#e04343' : viewName === 'play' ? '#131f24' : '#16232a';
   const meta = document.getElementById('meta-theme-color');
-  if (!meta) return;
-  if (viewName === 'lobby') meta.setAttribute('content', '#ee5252');
-  else if (viewName === 'play') meta.setAttribute('content', '#131f24');
-  else meta.setAttribute('content', '#16232a');
+  if (meta) meta.setAttribute('content', color);
+  if (window.AndroidBridge && typeof window.AndroidBridge.setSystemBars === 'function') {
+    try {
+      window.AndroidBridge.setSystemBars(color, navColor);
+    } catch (_) {}
+  }
 }
 
 function showView(viewName) {
@@ -967,11 +971,19 @@ document.getElementById('input-csv-file').addEventListener('change', (e) => {
 });
 
 document.getElementById('btn-export-json').addEventListener('click', () => {
-  const blob = new Blob([JSON.stringify(appState, null, 2)], { type: 'application/json' });
+  const filename = `vocab-speed-match-backup-${new Date().toISOString().slice(0, 10)}.json`;
+  const payload = JSON.stringify(appState, null, 2);
+  if (window.AndroidBridge && typeof window.AndroidBridge.exportJson === 'function') {
+    try {
+      window.AndroidBridge.exportJson(filename, payload);
+      return;
+    } catch (_) {}
+  }
+  const blob = new Blob([payload], { type: 'application/json' });
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
-  a.download = `vocab-speed-match-backup-${new Date().toISOString().slice(0, 10)}.json`;
+  a.download = filename;
   a.click();
   URL.revokeObjectURL(url);
   showToast('Đã tải xuống bản sao lưu JSON!');
@@ -1020,14 +1032,37 @@ document.getElementById('btn-restore-defaults').addEventListener('click', () => 
   );
 });
 
-// Register PWA Service Worker for offline mobile app support
-if ('serviceWorker' in navigator) {
+// Handle Android hardware Back button cleanly across modals and views
+window.__handleAndroidBack = () => {
+  if (!document.getElementById('modal-exit').classList.contains('hidden')) {
+    document.getElementById('btn-exit-resume').click();
+    return true;
+  }
+  if (!document.getElementById('modal-result').classList.contains('hidden')) {
+    game = null;
+    showView('lobby');
+    return true;
+  }
+  if (!document.getElementById('view-play').classList.contains('hidden')) {
+    document.getElementById('btn-exit-game').click();
+    return true;
+  }
+  if (!document.getElementById('view-vocab').classList.contains('hidden')) {
+    showView('lobby');
+    return true;
+  }
+  return false;
+};
+
+// Register PWA Service Worker on web hosts (not needed inside bundled Android APK assets)
+if ('serviceWorker' in navigator && window.location.hostname !== 'appassets.androidplatform.net') {
   window.addEventListener('load', () => {
     navigator.serviceWorker.register('./sw.js').catch(() => {});
   });
 }
 
 // Boot UI + Silent Background Google Sheets Auto-Sync
+updateThemeColor('lobby');
 renderLobby();
 if (appState.autoSyncSheet && appState.sheetUrl) {
   syncFromGoogleSheet({ silent: true, fromLobby: true });

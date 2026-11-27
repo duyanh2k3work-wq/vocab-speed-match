@@ -71,6 +71,12 @@ export const Sound = {
   },
   speak(text, force = false) {
     if (!force && !ttsEnabled) return;
+    if (window.AndroidBridge && typeof window.AndroidBridge.speak === 'function') {
+      try {
+        window.AndroidBridge.speak(String(text));
+        return;
+      } catch (_) {}
+    }
     if (!('speechSynthesis' in window)) return;
     try {
       window.speechSynthesis.cancel();
