@@ -1,0 +1,81 @@
+// 60 unique English <-> Vietnamese pairs imported from Vocabulary_261126_222917.pdf
+export const DEFAULT_VOCAB_RAW = [
+  // Trang 1 (19 từ)
+  ['Curfew', 'Giờ giới nghiêm', 'Trang 1'],
+  ['Told sb + to V', 'Nói với ai đó làm gì', 'Trang 1'],
+  ['Immigrant', 'Người nhập cư', 'Trang 1'],
+  ['Prisoner', 'Tù nhân', 'Trang 1'],
+  ['Cyclist', 'Người đạp xe', 'Trang 1'],
+  ['Past', 'Quá', 'Trang 1'],
+  ['Sleepover', 'Tiệc ngủ', 'Trang 1'],
+  ['Argue', 'Tranh cãi', 'Trang 1'],
+  ['Pirate', 'Cướp biển', 'Trang 1'],
+  ['Appear', 'Xuất hiện', 'Trang 1'],
+  ['Encourage', 'Khuyến khích', 'Trang 1'],
+  ['Basil', 'Húng quế', 'Trang 1'],
+  ['Diet', 'Ăn kiêng', 'Trang 1'],
+  ['Steal', 'Ăn cắp', 'Trang 1'],
+  ['Hurry', 'Vội vàng', 'Trang 1'],
+  ['Spice', 'Gia vị', 'Trang 1'],
+  ['Caught', 'Bị bắt', 'Trang 1'],
+  ['Escape', 'Trốn thoát', 'Trang 1'],
+  ['Absolutely', 'Tuyệt đối', 'Trang 1'],
+
+  // Trang 2 (18 từ không trùng)
+  ['Borrow', 'Mượn', 'Trang 2'],
+  ['React', 'Phản ứng', 'Trang 2'],
+  ['Floor', 'Sàn nhà', 'Trang 2'],
+  ['Satisfied', 'Thỏa mãn', 'Trang 2'],
+  ['Theater', 'Nhà hát', 'Trang 2'],
+  ['Brake', 'Phanh', 'Trang 2'],
+  ['Guard', 'Bảo vệ', 'Trang 2'],
+  ['Ankle', 'Mắt cá chân', 'Trang 2'],
+  ['Résumé', 'Sơ yếu lí lịch', 'Trang 2'],
+  ['Bite', 'Cắn', 'Trang 2'],
+  ['Bra', 'Áo ngực', 'Trang 2'],
+  ['Frequent', 'Thường xuyên', 'Trang 2'],
+  ['Collar', 'Cổ áo', 'Trang 2'],
+  ['Air conditioner', 'Máy lạnh', 'Trang 2'],
+  ['Necessary', 'Cần thiết', 'Trang 2'],
+  ['Silk', 'Tơ', 'Trang 2'],
+  ['Cupboard', 'Tủ để cốc', 'Trang 2'],
+  ['Still', 'Sự yên lặng', 'Trang 2'],
+
+  // Trang 3 (19 từ)
+  ['Selfish', 'Ích kỷ', 'Trang 3'],
+  ['Closer', 'Gần hơn', 'Trang 3'],
+  ['Used to', 'Quen tay', 'Trang 3'],
+  ['Space', 'Không gian', 'Trang 3'],
+  ['Port', 'Cảng', 'Trang 3'],
+  ['Permission', 'Cho phép', 'Trang 3'],
+  ['Gossip', 'Chuyện phiếm', 'Trang 3'],
+  ['Advantage', 'Lợi thế', 'Trang 3'],
+  ['Golf course', 'Sân golf', 'Trang 3'],
+  ['Calf', 'Con bê', 'Trang 3'],
+  ['Atmosphere', 'Không khí', 'Trang 3'],
+  ['Donkey', 'Con lừa', 'Trang 3'],
+  ['Goalkeeper', 'Thủ môn', 'Trang 3'],
+  ['Basket', 'Rổ', 'Trang 3'],
+  ['Misunderstanding', 'Hiểu lầm', 'Trang 3'],
+  ['As long as', 'Miễn là', 'Trang 3'],
+  ['Sophisticated', 'Tinh tế', 'Trang 3'],
+  ['Confident', 'Tự tin', 'Trang 3'],
+  ['Seriously', 'Nghiêm túc', 'Trang 3'],
+
+  // Cấu trúc (4 ghi chú cuối Trang 1 & Trang 3)
+  ['Ask sb + to V', 'Nhờ vả', 'Cấu trúc'],
+  ['Used to + V', 'Đã từng', 'Cấu trúc'],
+  ['Be/Get + used to + V-ing', 'Quen với', 'Cấu trúc'],
+  ['Would be able to + V', 'Sẽ có thể làm gì đó', 'Cấu trúc'],
+];
+
+export function makeDefaultVocab() {
+  return DEFAULT_VOCAB_RAW.map(([en, vi, topic], idx) => ({
+    id: `sheet_${idx + 1}`,
+    en,
+    vi,
+    topic,
+    wrongCount: 0,
+    source: 'sheets',
+  }));
+}
