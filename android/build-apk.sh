@@ -17,7 +17,7 @@ APKSIGNER="$BUILD_TOOLS/apksigner"
 KEYSTORE_PATH="${KEYSTORE_PATH:-$HOME/.android/vocab-speed-match-release.jks}"
 KEY_ALIAS="${KEY_ALIAS:-vocabkey}"
 KEY_PASS="${KEY_PASS:-vocabmatch2026}"
-OUT_APK="$BUILD_DIR/ghep-tu-sieu-toc-v1.0.0.apk"
+OUT_APK="$BUILD_DIR/ghep-tu-sieu-toc-v1.1.0.apk"
 
 echo "==> Cleaning build directory..."
 rm -rf "$BUILD_DIR"
@@ -38,8 +38,8 @@ echo "==> Linking APK base package..."
   --java "$BUILD_DIR/gen" \
   --min-sdk-version 24 \
   --target-sdk-version 35 \
-  --version-code 1 \
-  --version-name "1.0.0" \
+  --version-code 2 \
+  --version-name "1.1.0" \
   -o "$BUILD_DIR/unsigned.apk" \
   "$BUILD_DIR/res.zip"
 

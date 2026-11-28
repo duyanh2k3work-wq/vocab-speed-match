@@ -98,10 +98,13 @@
 
           <div class="deck-box">
             <div class="deck-box-head">
-              <label for="lobby-deck-select" class="deck-label">Bộ từ đang luyện</label>
+              <span class="deck-label">Bộ từ đang luyện</span>
               <button id="btn-open-vocab-inline" type="button" class="deck-link-btn">+ Thêm / Google Sheets</button>
             </div>
-            <select id="lobby-deck-select" class="deck-select"></select>
+            <button id="btn-open-deck-picker" type="button" class="deck-trigger" aria-haspopup="dialog">
+              <span id="lobby-deck-summary" class="deck-trigger-text">Tất cả kho từ (60 từ)</span>
+              <span class="deck-trigger-chevron" aria-hidden="true">▾</span>
+            </button>
             <div class="lobby-toggles">
               <label class="check-label">
                 <input id="toggle-tts-lobby" type="checkbox" checked />
@@ -403,6 +406,35 @@
           <div class="panel-stack" style="gap:8px;">
             <button id="btn-exit-resume" type="button" class="btn-3d-green">Tiếp tục chơi</button>
             <button id="btn-exit-confirm" type="button" class="danger-text-btn">Thoát về màn chính</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- =============================================================== -->
+      <!-- OVERLAY: MULTI-TOPIC DECK PICKER                                -->
+      <!-- =============================================================== -->
+      <div id="modal-deck-picker" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="deck-picker-title">
+        <div class="modal-card deck-picker-card">
+          <div class="deck-picker-head">
+            <div>
+              <h3 id="deck-picker-title" class="modal-title" style="font-size:18px;margin-bottom:2px;">Chọn bài để luyện</h3>
+              <p class="modal-sub">Chọn 1, 2 hoặc nhiều bài bất kỳ để trộn cùng nhau</p>
+            </div>
+            <button id="btn-close-deck-picker" type="button" class="exit-btn" aria-label="Đóng">✕</button>
+          </div>
+
+          <div class="quick-chips">
+            <button id="btn-pick-all" type="button" class="quick-chip">Tất cả</button>
+            <button id="btn-pick-weak" type="button" class="quick-chip">Từ hay sai</button>
+            <button id="btn-pick-clear" type="button" class="quick-chip">Bỏ chọn</button>
+          </div>
+
+          <input id="deck-picker-search" type="search" class="picker-search-input" placeholder="Tìm nhanh tên bài (vd: IELTS, Trang 1)..." />
+
+          <div id="deck-picker-list" class="deck-check-list"></div>
+
+          <div class="deck-picker-footer">
+            <button id="btn-apply-deck-picker" type="button" class="btn-3d-green">XÁC NHẬN</button>
           </div>
         </div>
       </div>

@@ -1,6 +1,19 @@
 import { STORAGE_KEY, LEGACY_STORAGE_KEY, DEFAULT_SHEET_URL } from './config.js';
 import { makeDefaultVocab } from './defaultVocab.js';
 
+export function normalizeSelectedDecks(selectedDecks, legacySelectedDeck) {
+  if (Array.isArray(selectedDecks)) {
+    const cleaned = selectedDecks
+      .map((s) => String(s || '').trim())
+      .filter(Boolean);
+    if (cleaned.length > 0) return Array.from(new Set(cleaned));
+  }
+  if (typeof legacySelectedDeck === 'string' && legacySelectedDeck.trim()) {
+    return [legacySelectedDeck.trim()];
+  }
+  return ['__ALL__'];
+}
+
 export function loadAppState() {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
@@ -12,7 +25,7 @@ export function loadAppState() {
           totalXp: Number(parsed.totalXp) || 0,
           completedLevels: Array.isArray(parsed.completedLevels) ? parsed.completedLevels : [],
           selectedLevel: Math.min(9, Math.max(1, Number(parsed.selectedLevel) || 1)),
-          selectedDeck: parsed.selectedDeck || '__ALL__',
+          selectedDecks: normalizeSelectedDecks(parsed.selectedDecks, parsed.selectedDeck),
           boosts: typeof parsed.boosts === 'number' ? parsed.boosts : 2,
           bestCombo: Number(parsed.bestCombo) || 0,
           ttsEnabled: parsed.ttsEnabled !== false,
@@ -37,7 +50,7 @@ export function loadAppState() {
         totalXp: Number(legacy.totalXp) || 0,
         completedLevels: Array.isArray(legacy.completedLevels) ? legacy.completedLevels : [],
         selectedLevel: Math.min(9, Math.max(1, Number(legacy.selectedLevel) || 1)),
-        selectedDeck: '__ALL__',
+        selectedDecks: ['__ALL__'],
         boosts: typeof legacy.boosts === 'number' ? legacy.boosts : 2,
         bestCombo: Number(legacy.bestCombo) || 0,
         ttsEnabled: legacy.ttsEnabled !== false,
@@ -57,7 +70,7 @@ export function loadAppState() {
     totalXp: 0,
     completedLevels: [],
     selectedLevel: 1,
-    selectedDeck: '__ALL__',
+    selectedDecks: ['__ALL__'],
     boosts: 2,
     bestCombo: 0,
     ttsEnabled: true,
@@ -86,10 +99,17 @@ export function getTopics(vocab) {
   return Array.from(counts.entries()).sort((a, b) => a[0].localeCompare(b[0], 'vi'));
 }
 
-export function getActiveDeckWords(vocab, deckKey) {
-  if (deckKey === '__ALL__') return vocab;
-  if (deckKey === '__WEAK__') return vocab.filter((w) => (w.wrongCount || 0) > 0);
-  return vocab.filter((w) => (w.topic || 'Chưa phân loại') === deckKey);
+export function getActiveDeckWords(vocab, deckSelection) {
+  if (Array.isArray(deckSelection)) {
+    if (deckSelection.length === 0) return [];
+    if (deckSelection.includes('__ALL__')) return vocab;
+    if (deckSelection.includes('__WEAK__')) return vocab.filter((w) => (w.wrongCount || 0) > 0);
+    const selectedSet = new Set(deckSelection);
+    return vocab.filter((w) => selectedSet.has((w.topic || 'Chưa phân loại').trim()));
+  }
+  if (deckSelection === '__ALL__') return vocab;
+  if (deckSelection === '__WEAK__') return vocab.filter((w) => (w.wrongCount || 0) > 0);
+  return vocab.filter((w) => (w.topic || 'Chưa phân loại').trim() === deckSelection);
 }
 
 export function mergePairsIntoVocab(state, pairs, fallbackTopic = 'Tự nhập', source = 'custom', replaceSource = false) {

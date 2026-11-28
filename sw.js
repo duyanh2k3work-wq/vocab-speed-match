@@ -1,4 +1,4 @@
-const CACHE_NAME = 'vocab-speed-match-shell-v1';
+const CACHE_NAME = 'vocab-speed-match-shell-v2';
 
 const APP_SHELL = [
   './',

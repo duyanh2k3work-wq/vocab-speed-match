@@ -6,6 +6,7 @@ import {
   getTopics,
   getActiveDeckWords,
   mergePairsIntoVocab,
+  normalizeSelectedDecks,
 } from './storage.js';
 import { Sound, setAudioPrefs, unlockAudio } from './sound.js';
 import { parseLineToPair, parseCSV, fetchSheetCsvPairs } from './sheetsSync.js';
@@ -23,6 +24,7 @@ setAudioPrefs({ sfx: appState.sfxEnabled, tts: appState.ttsEnabled });
 let game = null;
 let gameLoopRaf = null;
 let activeVocabTab = 'list';
+let draftSelectedDecks = [];
 const pendingTimeouts = new Set();
 
 /* ==========================================================================
@@ -82,6 +84,7 @@ function showView(viewName) {
   document.getElementById('view-vocab').classList.toggle('hidden', viewName !== 'vocab');
   document.getElementById('modal-result').classList.add('hidden');
   document.getElementById('modal-exit').classList.add('hidden');
+  document.getElementById('modal-deck-picker').classList.add('hidden');
   updateThemeColor(viewName);
 
   if (viewName === 'lobby') renderLobby();
@@ -89,8 +92,41 @@ function showView(viewName) {
 }
 
 /* ==========================================================================
-   LOBBY RENDERING
+   LOBBY & MULTI-TOPIC DECK PICKER
    ========================================================================== */
+function sanitizeSelectedDecks() {
+  const selection = normalizeSelectedDecks(appState.selectedDecks, appState.selectedDeck);
+  if (selection.includes('__ALL__')) {
+    appState.selectedDecks = ['__ALL__'];
+    return appState.selectedDecks;
+  }
+  if (selection.includes('__WEAK__')) {
+    const weakCount = appState.vocab.filter((w) => (w.wrongCount || 0) > 0).length;
+    appState.selectedDecks = weakCount > 0 ? ['__WEAK__'] : ['__ALL__'];
+    return appState.selectedDecks;
+  }
+  const availableTopics = new Set(getTopics(appState.vocab).map(([t]) => t));
+  const validTopics = selection.filter((t) => availableTopics.has(t));
+  appState.selectedDecks = validTopics.length > 0 ? validTopics : ['__ALL__'];
+  return appState.selectedDecks;
+}
+
+function formatDeckSummary(selection, wordCount) {
+  if (selection.includes('__ALL__')) {
+    return `Tất cả kho từ (${wordCount} từ)`;
+  }
+  if (selection.includes('__WEAK__')) {
+    return `Ôn từ hay ghép sai (${wordCount} từ)`;
+  }
+  if (selection.length === 1) {
+    return `${selection[0]} (${wordCount} từ)`;
+  }
+  if (selection.length === 2) {
+    return `${selection[0]} + ${selection[1]} (${wordCount} từ)`;
+  }
+  return `Đã chọn ${selection.length} bài (${wordCount} từ)`;
+}
+
 function renderLobby() {
   const cfg = LEVELS[appState.selectedLevel - 1] || LEVELS[0];
   const completed = appState.completedLevels.includes(cfg.level);
@@ -108,30 +144,10 @@ function renderLobby() {
   document.getElementById('toggle-tts-lobby').checked = appState.ttsEnabled;
   document.getElementById('toggle-sfx-lobby').checked = appState.sfxEnabled;
 
-  const select = document.getElementById('lobby-deck-select');
-  const weakCount = appState.vocab.filter((w) => (w.wrongCount || 0) > 0).length;
-  const topics = getTopics(appState.vocab);
+  const selection = sanitizeSelectedDecks();
+  const activeDeck = getActiveDeckWords(appState.vocab, selection);
+  document.getElementById('lobby-deck-summary').textContent = formatDeckSummary(selection, activeDeck.length);
 
-  const options = [{ value: '__ALL__', label: `Tất cả kho từ (${appState.vocab.length} từ)` }];
-  if (weakCount > 0) {
-    options.push({ value: '__WEAK__', label: `Ôn từ hay ghép sai (${weakCount} từ)` });
-  }
-  for (const [topic, count] of topics) {
-    options.push({ value: topic, label: `${topic} (${count} từ)` });
-  }
-
-  if (!options.some((o) => o.value === appState.selectedDeck)) {
-    appState.selectedDeck = '__ALL__';
-  }
-
-  select.innerHTML = options
-    .map(
-      (o) =>
-        `<option value="${escapeHtml(o.value)}" ${o.value === appState.selectedDeck ? 'selected' : ''}>${escapeHtml(o.label)}</option>`
-    )
-    .join('');
-
-  const activeDeck = getActiveDeckWords(appState.vocab, appState.selectedDeck);
   const warningEl = document.getElementById('lobby-deck-warning');
   const startBtn = document.getElementById('btn-start-game');
   if (activeDeck.length < 5) {
@@ -140,6 +156,82 @@ function renderLobby() {
   } else {
     warningEl.classList.add('hidden');
     startBtn.disabled = false;
+  }
+}
+
+function openDeckPickerModal() {
+  draftSelectedDecks = sanitizeSelectedDecks().slice();
+  document.getElementById('deck-picker-search').value = '';
+  renderDeckPickerModal();
+  document.getElementById('modal-deck-picker').classList.remove('hidden');
+}
+
+function closeDeckPickerModal() {
+  document.getElementById('modal-deck-picker').classList.add('hidden');
+}
+
+function renderDeckPickerModal() {
+  const topics = getTopics(appState.vocab);
+  const weakCount = appState.vocab.filter((w) => (w.wrongCount || 0) > 0).length;
+  const query = document.getElementById('deck-picker-search').value.trim().toLowerCase();
+
+  const isAll = draftSelectedDecks.includes('__ALL__');
+  const isWeak = draftSelectedDecks.includes('__WEAK__');
+  const pickedSet = new Set(isAll || isWeak ? [] : draftSelectedDecks);
+
+  const btnAll = document.getElementById('btn-pick-all');
+  const btnWeak = document.getElementById('btn-pick-weak');
+  const btnClear = document.getElementById('btn-pick-clear');
+
+  btnAll.textContent = `Tất cả (${appState.vocab.length})`;
+  btnAll.classList.toggle('active', isAll);
+
+  btnWeak.textContent = `Từ hay sai (${weakCount})`;
+  btnWeak.disabled = weakCount === 0;
+  btnWeak.classList.toggle('active', isWeak);
+
+  btnClear.disabled = draftSelectedDecks.length === 0;
+
+  const filteredTopics = query
+    ? topics.filter(([t]) => t.toLowerCase().includes(query))
+    : topics;
+
+  const listEl = document.getElementById('deck-picker-list');
+  if (filteredTopics.length === 0) {
+    listEl.innerHTML = `<div class="empty-state" style="border-color:#2d424e;color:#94a3b8;">Không tìm thấy bài phù hợp.</div>`;
+  } else {
+    listEl.innerHTML = filteredTopics
+      .map(([topic, count]) => {
+        const checked = pickedSet.has(topic);
+        return `
+          <button type="button" class="deck-check-item ${checked ? 'checked' : ''}" data-pick-topic="${escapeHtml(topic)}" aria-pressed="${checked}">
+            <span class="deck-check-left">
+              <span class="deck-check-box" aria-hidden="true">✓</span>
+              <span class="deck-check-name">${escapeHtml(topic)}</span>
+            </span>
+            <span class="deck-check-count tabular-nums">${count} từ</span>
+          </button>`;
+      })
+      .join('');
+  }
+
+  const activeWords = getActiveDeckWords(appState.vocab, draftSelectedDecks);
+  const applyBtn = document.getElementById('btn-apply-deck-picker');
+  if (draftSelectedDecks.length === 0) {
+    applyBtn.disabled = true;
+    applyBtn.textContent = 'CHỌN ÍT NHẤT 1 BÀI';
+  } else if (activeWords.length < 5) {
+    applyBtn.disabled = true;
+    applyBtn.textContent = `CẦN TỐI THIỂU 5 TỪ (HIỆN ${activeWords.length})`;
+  } else {
+    applyBtn.disabled = false;
+    if (isAll) {
+      applyBtn.textContent = `XÁC NHẬN • TẤT CẢ (${activeWords.length} TỪ)`;
+    } else if (isWeak) {
+      applyBtn.textContent = `XÁC NHẬN • TỪ HAY SAI (${activeWords.length} TỪ)`;
+    } else {
+      applyBtn.textContent = `XÁC NHẬN (${draftSelectedDecks.length} BÀI • ${activeWords.length} TỪ)`;
+    }
   }
 }
 
@@ -296,9 +388,9 @@ function dealNextWaveUi() {
 }
 
 function startNewGame(levelNum = appState.selectedLevel) {
-  const deck = getActiveDeckWords(appState.vocab, appState.selectedDeck);
+  const deck = getActiveDeckWords(appState.vocab, sanitizeSelectedDecks());
   if (deck.length < 5) {
-    showToast('Cần ít nhất 5 từ trong bộ từ để chơi!');
+    showToast('Cần ít nhất 5 từ trong các bài đã chọn để chơi!');
     return;
   }
 
@@ -729,9 +821,58 @@ document.getElementById('btn-level-next').addEventListener('click', () => {
   renderLobby();
 });
 
-document.getElementById('lobby-deck-select').addEventListener('change', (e) => {
-  appState.selectedDeck = e.target.value;
+document.getElementById('btn-open-deck-picker').addEventListener('click', openDeckPickerModal);
+document.getElementById('btn-close-deck-picker').addEventListener('click', closeDeckPickerModal);
+
+document.getElementById('modal-deck-picker').addEventListener('click', (e) => {
+  if (e.target === e.currentTarget) {
+    closeDeckPickerModal();
+  }
+});
+
+document.getElementById('btn-pick-all').addEventListener('click', () => {
+  draftSelectedDecks = ['__ALL__'];
+  renderDeckPickerModal();
+});
+
+document.getElementById('btn-pick-weak').addEventListener('click', () => {
+  const weakCount = appState.vocab.filter((w) => (w.wrongCount || 0) > 0).length;
+  if (weakCount === 0) return;
+  draftSelectedDecks = ['__WEAK__'];
+  renderDeckPickerModal();
+});
+
+document.getElementById('btn-pick-clear').addEventListener('click', () => {
+  draftSelectedDecks = [];
+  renderDeckPickerModal();
+});
+
+document.getElementById('deck-picker-search').addEventListener('input', renderDeckPickerModal);
+
+document.getElementById('deck-picker-list').addEventListener('click', (e) => {
+  const row = e.target.closest('[data-pick-topic]');
+  if (!row) return;
+  const topic = row.dataset.pickTopic;
+  // Switching from All/Weak shortcut to custom multi-select immediately picks this topic
+  if (draftSelectedDecks.includes('__ALL__') || draftSelectedDecks.includes('__WEAK__')) {
+    draftSelectedDecks = [topic];
+  } else if (draftSelectedDecks.includes(topic)) {
+    draftSelectedDecks = draftSelectedDecks.filter((t) => t !== topic);
+  } else {
+    draftSelectedDecks = [...draftSelectedDecks, topic];
+  }
+  renderDeckPickerModal();
+});
+
+document.getElementById('btn-apply-deck-picker').addEventListener('click', () => {
+  const activeWords = getActiveDeckWords(appState.vocab, draftSelectedDecks);
+  if (draftSelectedDecks.length === 0 || activeWords.length < 5) {
+    showToast('Hãy chọn ít nhất 5 từ để bắt đầu chơi!');
+    return;
+  }
+  appState.selectedDecks = draftSelectedDecks.slice();
   saveAppState(appState);
+  closeDeckPickerModal();
   renderLobby();
 });
 
@@ -926,7 +1067,7 @@ document.getElementById('btn-paste-import').addEventListener('click', () => {
   const { added, skipped } = mergePairsIntoVocab(appState, pairs, topic, 'custom', false);
   pasteTextarea.value = '';
   updatePastePreview();
-  appState.selectedDeck = topic;
+  appState.selectedDecks = [topic];
   saveAppState(appState);
   renderVocabManager();
 
@@ -997,7 +1138,11 @@ document.getElementById('input-import-json').addEventListener('change', (e) => {
     try {
       const data = JSON.parse(String(reader.result || ''));
       if (!data || !Array.isArray(data.vocab)) throw new Error('Invalid');
-      appState = { ...appState, ...data };
+      appState = {
+        ...appState,
+        ...data,
+        selectedDecks: normalizeSelectedDecks(data.selectedDecks, data.selectedDeck),
+      };
       saveAppState(appState);
       renderVocabManager();
       showToast(`Đã khôi phục ${appState.vocab.length} từ và tiến độ học!`);
@@ -1034,6 +1179,10 @@ document.getElementById('btn-restore-defaults').addEventListener('click', () => 
 
 // Handle Android hardware Back button cleanly across modals and views
 window.__handleAndroidBack = () => {
+  if (!document.getElementById('modal-deck-picker').classList.contains('hidden')) {
+    closeDeckPickerModal();
+    return true;
+  }
   if (!document.getElementById('modal-exit').classList.contains('hidden')) {
     document.getElementById('btn-exit-resume').click();
     return true;
